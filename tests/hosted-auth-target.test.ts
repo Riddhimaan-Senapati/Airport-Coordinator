@@ -46,6 +46,9 @@ describe("hosted auth target", () => {
     writeEnv("VERCEL", undefined);
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
     expect(getPublicConfig().url).toBe("http://127.0.0.1:54321");
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://ci.example.supabase.co";
+    expect(getPublicConfig().url).toBe("https://ci.example.supabase.co");
   });
 });
 
