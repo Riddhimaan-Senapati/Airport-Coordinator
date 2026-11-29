@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 
 import { getTextField } from "../../../lib/form-data";
 import { createClient } from "../../../lib/supabase/client";
+import { HostedAuthTargetError } from "../../../lib/supabase/public-config";
+import { parseUmassEmail, UMASS_EMAIL_ERROR } from "../../../lib/umass-email";
 
 type SignupError = { message?: string } | null;
 
@@ -18,6 +20,10 @@ export function signupFieldError(fields: {
   password: string;
   confirmPassword: string;
 }): string | null {
+  if (!parseUmassEmail(fields.email)) {
+    return UMASS_EMAIL_ERROR;
+  }
+
   if (fields.password !== fields.confirmPassword) {
     return "Passwords do not match.";
   }
@@ -68,8 +74,12 @@ export function SignupForm() {
 
         setSuccess(true);
         setMessage("Check your UMass inbox to verify your email, then sign in.");
-      } catch {
-        setMessage("Could not create the account. Try again later.");
+      } catch (error) {
+        setMessage(
+          error instanceof HostedAuthTargetError
+            ? error.message
+            : "Could not create the account. Try again later.",
+        );
       }
     });
   }

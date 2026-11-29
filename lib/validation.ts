@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { parseUmassEmail, UMASS_EMAIL_ERROR } from "./umass-email";
+
 export const airportIdSchema = z.coerce.number().int().positive();
 
 export const emailSchema = z
@@ -7,8 +9,8 @@ export const emailSchema = z
   .trim()
   .toLowerCase()
   .pipe(z.email())
-  .refine((email) => email.endsWith("@umass.edu"), {
-    message: "Use a valid @umass.edu email address.",
+  .refine((email) => parseUmassEmail(email) !== null, {
+    message: UMASS_EMAIL_ERROR,
   });
 
 export const tripInputSchema = z.object({

@@ -20,7 +20,7 @@ describe("hosted auth target", () => {
   it("refuses the hosted project outside production", () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = hostedUrl;
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
-    process.env.NODE_ENV = "test";
+    writeEnv("NODE_ENV", "test");
 
     expect(() => getPublicConfig()).toThrow(/fgyazpomcyvbfkuytgkr/);
   });
@@ -28,11 +28,11 @@ describe("hosted auth target", () => {
   it("allows the hosted project in production and local URLs in tests", () => {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
 
-    process.env.NODE_ENV = "production";
+    writeEnv("NODE_ENV", "production");
     process.env.NEXT_PUBLIC_SUPABASE_URL = hostedUrl;
     expect(getPublicConfig().url).toBe(hostedUrl);
 
-    process.env.NODE_ENV = "test";
+    writeEnv("NODE_ENV", "test");
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
     expect(getPublicConfig().url).toBe("http://127.0.0.1:54321");
 
@@ -45,10 +45,18 @@ function restore(
   name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" | "NODE_ENV",
   value: string | undefined,
 ) {
+  writeEnv(name, value);
+}
+
+function writeEnv(
+  name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" | "NODE_ENV",
+  value: string | undefined,
+) {
+  const env = process.env as Record<string, string | undefined>;
   if (value === undefined) {
-    delete process.env[name];
+    delete env[name];
     return;
   }
 
-  process.env[name] = value;
+  env[name] = value;
 }
