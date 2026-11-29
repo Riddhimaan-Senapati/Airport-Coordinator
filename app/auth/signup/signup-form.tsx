@@ -12,6 +12,23 @@ export function signupErrorMessage(error: SignupError): string {
   return message ? message : "Could not create the account. Check the details or try again later.";
 }
 
+export function signupFieldError(fields: {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}): string | null {
+  if (fields.password !== fields.confirmPassword) {
+    return "Passwords do not match.";
+  }
+
+  if (fields.password.length < 12 || fields.password.length > 128 || !fields.name) {
+    return "Enter your name and a password between 12 and 128 characters.";
+  }
+
+  return null;
+}
+
 export function SignupForm() {
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -26,13 +43,9 @@ export function SignupForm() {
     const name = getTextField(formData, "name").trim();
     const email = getTextField(formData, "email").trim().toLowerCase();
 
-    if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
-      return;
-    }
-
-    if (password.length < 12 || password.length > 128 || !name) {
-      setMessage("Enter your name and a password between 12 and 128 characters.");
+    const fieldError = signupFieldError({ name, email, password, confirmPassword });
+    if (fieldError) {
+      setMessage(fieldError);
       return;
     }
 
