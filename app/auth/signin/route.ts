@@ -1,5 +1,6 @@
 import { signIn } from "../actions";
 
+import { htmlResponse } from "@/lib/html-response";
 import { signInDocument } from "@/lib/public-documents";
 import { stylesheetHrefs } from "@/lib/stylesheet-href";
 
@@ -12,9 +13,7 @@ export function GET(request: Request) {
     error: url.searchParams.get("error") ?? undefined,
     reset: url.searchParams.get("reset") ?? undefined,
   });
-  return new Response(html, {
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  return htmlResponse(html, request);
 }
 
 export async function POST(request: Request) {
