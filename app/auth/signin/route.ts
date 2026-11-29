@@ -12,7 +12,7 @@ export function GET(request: Request) {
     error: url.searchParams.get("error") ?? undefined,
     reset: url.searchParams.get("reset") ?? undefined,
   });
-  return htmlResponse(html, request);
+  return htmlResponse(html);
 }
 
 export async function POST(request: Request) {
