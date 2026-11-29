@@ -6,6 +6,6 @@ export const runtime = "nodejs";
 
 const stylesheets = ["/public.css"];
 
-export function GET(request: Request) {
-  return htmlResponse(homeDocument(stylesheets), request);
+export function GET() {
+  return htmlResponse(homeDocument(stylesheets));
 }
