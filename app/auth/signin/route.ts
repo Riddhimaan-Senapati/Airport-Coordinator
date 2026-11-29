@@ -1,0 +1,21 @@
+import { signIn } from "../actions";
+
+import { htmlResponse } from "@/lib/html-response";
+import { signInDocument } from "@/lib/public-documents";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export function GET(request: Request) {
+  const url = new URL(request.url);
+  const html = signInDocument(["/public.css"], {
+    error: url.searchParams.get("error") ?? undefined,
+    reset: url.searchParams.get("reset") ?? undefined,
+  });
+  return htmlResponse(html, request);
+}
+
+export async function POST(request: Request) {
+  await signIn(await request.formData());
+  return new Response(null, { status: 500 });
+}

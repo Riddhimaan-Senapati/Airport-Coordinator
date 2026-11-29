@@ -9,30 +9,41 @@ describe("hosted auth target", () => {
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
     key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     nodeEnv: process.env.NODE_ENV,
+    appUrl: process.env.APP_URL,
+    vercel: process.env.VERCEL,
   };
 
   afterEach(() => {
     restore("NEXT_PUBLIC_SUPABASE_URL", previous.url);
     restore("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", previous.key);
     restore("NODE_ENV", previous.nodeEnv);
+    restore("APP_URL", previous.appUrl);
+    restore("VERCEL", previous.vercel);
   });
 
-  it("refuses the hosted project outside production", () => {
+  it("refuses the hosted project outside production and on a local production run", () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = hostedUrl;
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
     writeEnv("NODE_ENV", "test");
-
+    writeEnv("VERCEL", undefined);
     expect(() => getPublicConfig()).toThrow(/fgyazpomcyvbfkuytgkr/);
+
+    writeEnv("NODE_ENV", "production");
+    writeEnv("APP_URL", "http://127.0.0.1:3210");
+    expect(() => getPublicConfig()).toThrow(/local run/);
   });
 
-  it("allows the hosted project in production and local URLs in tests", () => {
+  it("allows the hosted project on Vercel and local URLs in tests", () => {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
 
     writeEnv("NODE_ENV", "production");
+    writeEnv("VERCEL", "1");
+    writeEnv("APP_URL", "https://airport-coordinator.vercel.app");
     process.env.NEXT_PUBLIC_SUPABASE_URL = hostedUrl;
     expect(getPublicConfig().url).toBe(hostedUrl);
 
     writeEnv("NODE_ENV", "test");
+    writeEnv("VERCEL", undefined);
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
     expect(getPublicConfig().url).toBe("http://127.0.0.1:54321");
 
@@ -41,22 +52,22 @@ describe("hosted auth target", () => {
   });
 });
 
-function restore(
-  name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" | "NODE_ENV",
-  value: string | undefined,
-) {
+function restore(name: EnvName, value: string | undefined) {
   writeEnv(name, value);
 }
 
-function writeEnv(
-  name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" | "NODE_ENV",
-  value: string | undefined,
-) {
+type EnvName =
+  | "NEXT_PUBLIC_SUPABASE_URL"
+  | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+  | "NODE_ENV"
+  | "APP_URL"
+  | "VERCEL";
+
+function writeEnv(name: EnvName, value: string | undefined) {
   const env = process.env as Record<string, string | undefined>;
   if (value === undefined) {
     delete env[name];
     return;
   }
-
   env[name] = value;
 }

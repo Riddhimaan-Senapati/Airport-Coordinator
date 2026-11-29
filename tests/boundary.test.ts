@@ -1,9 +1,11 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../app/trips/actions", () => ({ deleteTrip: vi.fn() }));
-vi.mock("../lib/supabase/client", () => ({ createClient: vi.fn() }));
 
-import { signupErrorMessage, signupFieldError } from "../app/auth/signup/signup-form";
+import { signupErrorMessage, signupFieldError } from "../lib/signup";
 import { confirmTripCancellation } from "../app/trips/cancel-trip-button";
 
 describe("trip cancellation confirmation", () => {
@@ -50,6 +52,25 @@ describe("signup fields", () => {
   it("accepts a UMass address", () => {
     expect(signupFieldError({ ...validPassword, email: "  Student@UMASS.EDU " })).toBeNull();
   });
+
+  it("reports a password mismatch before the email check", () => {
+    expect(
+      signupFieldError({
+        ...validPassword,
+        confirmPassword: "other-horsexx",
+        email: "probe1842@gmail.com",
+      }),
+    ).toBe("Passwords do not match.");
+  });
+
+  it.each([".user@umass.edu", "user,name@umass.edu", "user..name@umass.edu"])(
+    "rejects malformed UMass address %s",
+    (email) => {
+      expect(signupFieldError({ ...validPassword, email })).toBe(
+        "Use a valid @umass.edu email address.",
+      );
+    },
+  );
 });
 
 describe("signup rejection message", () => {
@@ -66,3 +87,34 @@ describe("signup rejection message", () => {
     expect(signupErrorMessage(null)).toBe(fallback);
   });
 });
+
+describe("browser auth client", () => {
+  it("stays out of client modules", () => {
+    expect(existsSync("lib/supabase/client.ts")).toBe(false);
+
+    const banned = ["lib/supabase/client", "@supabase/ssr", "@supabase/supabase-js"];
+    const offenders = sourceFiles("app")
+      .concat(sourceFiles("lib"))
+      .filter((file) => isClientModule(readFileSync(file, "utf8")))
+      .flatMap((file) =>
+        banned
+          .filter((specifier) => readFileSync(file, "utf8").includes(specifier))
+          .map((specifier) => `${file} imports ${specifier}`),
+      );
+
+    expect(offenders).toEqual([]);
+  });
+});
+
+function sourceFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return path.endsWith(".ts") || path.endsWith(".tsx") ? [path] : [];
+  });
+}
+
+function isClientModule(source: string) {
+  return source.startsWith('"use client"') || source.startsWith("'use client'");
+}

@@ -12,11 +12,17 @@ export type AirportOption = {
 
 type AirportSearchResponse = { airports: AirportOption[] };
 
-const SEARCH_DELAY_MS = 200;
 const MIN_QUERY_LENGTH = 2;
+const TEXT_SEARCH_DELAY_MS = 100;
 
 export function shouldSearchAirport(query: string) {
   return query.trim().length >= MIN_QUERY_LENGTH;
+}
+
+export function airportSearchDelay(query: string) {
+  const trimmed = query.trim();
+  if (/^[a-z0-9]{2,4}$/i.test(trimmed)) return 0;
+  return shouldSearchAirport(trimmed) ? TEXT_SEARCH_DELAY_MS : 0;
 }
 
 function airportLabel(airport: AirportOption) {
@@ -59,7 +65,7 @@ export function AirportCombobox({ initialAirport }: { initialAirport: AirportOpt
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
-    }, SEARCH_DELAY_MS);
+    }, airportSearchDelay(query));
 
     return () => {
       window.clearTimeout(timeout);

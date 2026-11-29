@@ -1,9 +1,9 @@
 const hostedAuthHost = "fgyazpomcyvbfkuytgkr.supabase.co";
 
 export class HostedAuthTargetError extends Error {
-  constructor(nodeEnv: string | undefined) {
+  constructor() {
     super(
-      `Refusing hosted Supabase project ${hostedAuthHost} when NODE_ENV is ${nodeEnv ?? "unset"}. Use http://127.0.0.1:54321.`,
+      `Refusing hosted Supabase project ${hostedAuthHost} from a local run. Use http://127.0.0.1:54321.`,
     );
     this.name = "HostedAuthTargetError";
   }
@@ -17,17 +17,22 @@ export function getPublicConfig() {
     throw new Error("Supabase public environment variables are not configured.");
   }
 
-  if (process.env.NODE_ENV !== "production" && isHostedAuthTarget(url)) {
-    throw new HostedAuthTargetError(process.env.NODE_ENV);
-  }
+  if (isHostedAuthTarget(url) && isLocalApp()) throw new HostedAuthTargetError();
 
   return { publishableKey, url };
 }
 
-function isHostedAuthTarget(url: string): boolean {
+function isHostedAuthTarget(url: string) {
   try {
     return new URL(url).hostname === hostedAuthHost;
   } catch {
     return false;
   }
+}
+
+function isLocalApp() {
+  if (process.env.NODE_ENV !== "production") return true;
+  if (process.env.VERCEL === "1") return false;
+  const appUrl = process.env.APP_URL ?? "";
+  return !appUrl.startsWith("https://");
 }

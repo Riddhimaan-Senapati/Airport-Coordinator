@@ -51,9 +51,9 @@ Stop the local stack with `npm run supabase:stop`.
 
 Sign up and reset passwords against the local API at `http://127.0.0.1:54321`. Open Mailpit at `http://127.0.0.1:54324` and read the confirmation link there.
 
-`getPublicConfig` throws when `NEXT_PUBLIC_SUPABASE_URL` is `https://fgyazpomcyvbfkuytgkr.supabase.co` and `NODE_ENV` is not `production`. `npm test` and `npm run dev` stop before they call that project. `npm run build` sets `NODE_ENV` to `production`, so a production build can use the hosted URL.
+`getPublicConfig` throws when `NEXT_PUBLIC_SUPABASE_URL` is `https://fgyazpomcyvbfkuytgkr.supabase.co` and this process is not Vercel with an `https://` `APP_URL`. `npm test`, `npm run dev`, and a local `npm start` stop before they call that project. A Vercel production deploy can use the hosted URL.
 
-The signup form calls `signupFieldError` before `signUp`. The address must match `*@umass.edu`. Addresses at `gmail.com`, `yahoo.com`, `mailinator.com`, and `example.com` stop in the browser. Do not `POST` to the hosted `/auth/v1/signup` from a script. That request skips the form and sends a real confirmation email.
+Signup calls `signupFieldError` on the server before `signUp`. The address must be a real `@umass.edu` mailbox. Addresses at `gmail.com`, `yahoo.com`, `mailinator.com`, and `example.com` never reach Supabase. Do not `POST` to the hosted `/auth/v1/signup` from a script. That request skips the app and sends a real confirmation email.
 
 The migration defines `public.restrict_signup_to_umass`. `npx supabase db push` does not attach the hook. In the dashboard for project `fgyazpomcyvbfkuytgkr`, do these steps by hand.
 

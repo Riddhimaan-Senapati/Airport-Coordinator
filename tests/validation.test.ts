@@ -18,6 +18,10 @@ describe("emailSchema", () => {
     "probe1842@mailinator.com",
     "someone@example.com",
     "someone@yahoo.com",
+    ".user@umass.edu",
+    "user,name@umass.edu",
+    "user..name@umass.edu",
+    "student@umass.edu,second@umass.edu",
   ])("rejects %s", (email) => {
     expect(emailSchema.safeParse(email).success).toBe(false);
   });

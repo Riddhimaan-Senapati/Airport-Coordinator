@@ -4,14 +4,12 @@ import { parseUmassEmail, UMASS_EMAIL_ERROR } from "./umass-email";
 
 export const airportIdSchema = z.coerce.number().int().positive();
 
-export const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .pipe(z.email())
-  .refine((email) => parseUmassEmail(email) !== null, {
-    message: UMASS_EMAIL_ERROR,
-  });
+export const emailSchema = z.string().transform((value, ctx) => {
+  const email = parseUmassEmail(value);
+  if (email) return email;
+  ctx.addIssue({ code: "custom", message: UMASS_EMAIL_ERROR });
+  return z.NEVER;
+});
 
 export const tripInputSchema = z.object({
   airportId: airportIdSchema,
