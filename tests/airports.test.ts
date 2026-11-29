@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { GET } from "../app/api/airports/route";
-import { shouldSearchAirport } from "../app/trips/airport-combobox";
+import { airportSearchDelay, shouldSearchAirport } from "../app/trips/airport-combobox";
 import {
   activateGeneration,
   importAirports,
@@ -61,24 +61,23 @@ describe("GET /api/airports", () => {
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
-  it("returns no results for an empty authenticated query", async () => {
+  it("returns no results for an empty query without creating a client", async () => {
     const response = await GET(request("   "));
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ airports: [] });
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(supabase.createClient).toHaveBeenCalledTimes(1);
-    expect(supabase.getIdentity).toHaveBeenCalledTimes(1);
+    expect(supabase.createClient).not.toHaveBeenCalled();
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
-  it("returns no results for a one-character query without calling the database", async () => {
+  it("returns no results for a one-character query without creating a client", async () => {
     const response = await GET(request("b"));
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ airports: [] });
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(supabase.getIdentity).toHaveBeenCalledTimes(1);
+    expect(supabase.createClient).not.toHaveBeenCalled();
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
@@ -126,6 +125,15 @@ describe("GET /api/airports", () => {
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ error: "Airport search is unavailable." });
+  });
+});
+
+describe("airportSearchDelay", () => {
+  it("waits only for text that is not a short code", () => {
+    expect(airportSearchDelay("b")).toBe(0);
+    expect(airportSearchDelay("BOS")).toBe(0);
+    expect(airportSearchDelay(" kbos ")).toBe(0);
+    expect(airportSearchDelay("boston")).toBe(100);
   });
 });
 

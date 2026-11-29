@@ -15,16 +15,16 @@ export async function GET(request: NextRequest) {
       { status: 400 },
     );
   }
-  const supabase = await createClient();
-  const identity = await getIdentity(supabase);
-  if (!identity) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  }
   if (query.length < MIN_QUERY_LENGTH) {
     return NextResponse.json(
       { airports: [] },
       { headers: { "Cache-Control": "private, no-store" } },
     );
+  }
+  const supabase = await createClient();
+  const identity = await getIdentity(supabase);
+  if (!identity) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
   const { data, error } = await supabase.rpc("search_airports", {
