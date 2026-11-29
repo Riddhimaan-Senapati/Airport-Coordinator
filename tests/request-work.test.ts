@@ -1,30 +1,30 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, mock, vi } from "bun:test";
 
-vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({
+void mock.module("server-only", () => ({}));
+void mock.module("next/headers", () => ({
   cookies: vi.fn(async () => ({ getAll: () => [], set: vi.fn() })),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
+void mock.module("next/cache", () => ({ revalidatePath: vi.fn() }));
+void mock.module("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
 
-const mocks = vi.hoisted(() => ({
+const mocks = {
   createClient: vi.fn(),
   getIdentity: vi.fn(),
   rpc: vi.fn(),
-}));
+};
 
-vi.mock("../lib/supabase/server", () => ({
+void mock.module("../lib/supabase/server", () => ({
   createClient: mocks.createClient,
   getIdentity: mocks.getIdentity,
 }));
 
-import { changeContactConsent, deleteTrip, saveTrip } from "../app/trips/actions";
-import TripsPage from "../app/trips/page";
+const { changeContactConsent, deleteTrip, saveTrip } = await import("../app/trips/actions");
+const { default: TripsPage } = await import("../app/trips/page");
 
 function authenticated() {
   mocks.createClient.mockResolvedValue({ auth: { getClaims: vi.fn() }, rpc: mocks.rpc });

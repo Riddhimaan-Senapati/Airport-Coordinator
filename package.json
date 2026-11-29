@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/public-css.mjs && next dev",
-    "build": "node scripts/public-css.mjs && next build",
-    "start": "next start",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "data:airports:import": "node --env-file-if-exists=.env.local scripts/import-airports.mjs",
-    "perf:baseline": "node scripts/perf-baseline.mjs",
-    "perf:journey": "node scripts/perf-journey.mjs",
+    "dev": "bun scripts/public-css.mjs && bun run --bun next dev",
+    "build": "bun scripts/public-css.mjs && bun run --bun next build",
+    "start": "bun run --bun next start",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "data:airports:import": "bun scripts/import-airports.mjs",
+    "perf:baseline": "bun scripts/perf-baseline.mjs",
+    "perf:journey": "bun scripts/perf-journey.mjs",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "db:reset": "supabase db reset",
@@ -20,32 +20,31 @@
     "lint:fix": "oxlint --fix .",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun test && bun run build"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.116.0",
-    "@tailwindcss/postcss": "^4.3.3",
-    "next": "^16.3.4",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "tailwindcss": "^4.3.3",
-    "zod": "^4.6.1"
+    "@supabase/supabase-js": "^2.119.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@photostructure/tz-lookup": "^11.6.1",
-    "@types/node": "^22.20.2",
-    "@types/react": "^19.3.0",
+    "@photostructure/tz-lookup": "^11.8.0",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "oxfmt": "^0.67.0",
-    "oxlint": "^1.82.0",
-    "oxlint-tsgolint": "^7.0.2001",
-    "supabase": "^2.117.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.0"
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "supabase": "^3.4.0",
+    "typescript": "^7.0.2"
   },
-  "engines": {
-    "node": ">=20.19.0"
-  }
+  "packageManager": "bun@1.4.5"
 }

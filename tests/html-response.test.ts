@@ -1,6 +1,4 @@
-import { gunzipSync } from "node:zlib";
-
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 import { htmlResponse } from "../lib/html-response";
 
@@ -13,7 +11,8 @@ describe("htmlResponse", () => {
     );
 
     expect(response.headers.get("content-encoding")).toBe("gzip");
-    expect(gunzipSync(Buffer.from(await response.arrayBuffer())).toString()).toBe(html);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(new TextDecoder().decode(Bun.gunzipSync(bytes))).toBe(html);
   });
 
   it("leaves the document raw when gzip is not accepted", async () => {

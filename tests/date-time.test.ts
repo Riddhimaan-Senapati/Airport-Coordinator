@@ -1,9 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 import { localDateTimeToUtc, parseLocalDateTime, utcToLocalDateTimeInput } from "../lib/date-time";
 
-beforeAll(() => vi.stubEnv("TZ", "America/New_York"));
-afterAll(() => vi.unstubAllEnvs());
+process.env.TZ = "America/New_York";
 
 describe("localDateTimeToUtc", () => {
   it("turns a browser-local wall time into a UTC instant", () => {

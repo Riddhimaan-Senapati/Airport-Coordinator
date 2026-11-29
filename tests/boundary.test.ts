@@ -1,12 +1,14 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../app/trips/actions", () => ({ deleteTrip: vi.fn() }));
+import { Glob } from "bun";
+import { describe, expect, it, mock, vi } from "bun:test";
 
 import { signupErrorMessage, signupFieldError } from "../lib/signup";
-import { confirmTripCancellation } from "../app/trips/cancel-trip-button";
+
+void mock.module("server-only", () => ({}));
+void mock.module("../app/trips/actions", () => ({ deleteTrip: vi.fn() }));
+
+const { confirmTripCancellation } = await import("../app/trips/cancel-trip-button");
 
 describe("trip cancellation confirmation", () => {
   it("prompts and prevents submission when the traveler declines", () => {
@@ -89,30 +91,29 @@ describe("signup rejection message", () => {
 });
 
 describe("browser auth client", () => {
-  it("stays out of client modules", () => {
-    expect(existsSync("lib/supabase/client.ts")).toBe(false);
+  it("stays out of client modules", async () => {
+    expect(await Bun.file("lib/supabase/client.ts").exists()).toBe(false);
 
     const banned = ["lib/supabase/client", "@supabase/ssr", "@supabase/supabase-js"];
-    const offenders = sourceFiles("app")
-      .concat(sourceFiles("lib"))
-      .filter((file) => isClientModule(readFileSync(file, "utf8")))
-      .flatMap((file) =>
-        banned
-          .filter((specifier) => readFileSync(file, "utf8").includes(specifier))
-          .map((specifier) => `${file} imports ${specifier}`),
-      );
+    const files = (await sourceFiles("app")).concat(await sourceFiles("lib"));
+    const offenders: string[] = [];
+    for (const file of files) {
+      const source = await Bun.file(file).text();
+      if (!isClientModule(source)) continue;
+      for (const specifier of banned) {
+        if (source.includes(specifier)) offenders.push(`${file} imports ${specifier}`);
+      }
+    }
 
     expect(offenders).toEqual([]);
   });
 });
 
-function sourceFiles(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir).flatMap((entry) => {
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return path.endsWith(".ts") || path.endsWith(".tsx") ? [path] : [];
-  });
+async function sourceFiles(dir: string) {
+  const glob = new Glob("**/*.{ts,tsx}");
+  const files: string[] = [];
+  for await (const file of glob.scan({ cwd: dir, onlyFiles: true })) files.push(join(dir, file));
+  return files;
 }
 
 function isClientModule(source: string) {

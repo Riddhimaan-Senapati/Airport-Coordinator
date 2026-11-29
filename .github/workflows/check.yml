@@ -21,11 +21,10 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci-placeholder
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run supabase:start
-      - run: npm run db:test
-      - run: npm run check
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run supabase:start
+      - run: bun run db:test
+      - run: bun run check

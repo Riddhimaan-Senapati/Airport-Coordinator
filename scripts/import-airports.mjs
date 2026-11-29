@@ -1,6 +1,4 @@
-import { createReadStream } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import timezoneAt from "@photostructure/tz-lookup";
 import { createClient } from "@supabase/supabase-js";
@@ -183,7 +181,7 @@ async function openSource(source) {
     return response.body;
   }
 
-  return createReadStream(resolve(source));
+  return Bun.file(resolve(source)).stream();
 }
 
 export async function loadCountryMap(source) {
@@ -363,7 +361,7 @@ async function main() {
 }
 
 const isMain = process.argv[1]
-  ? import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+  ? import.meta.url === Bun.pathToFileURL(resolve(process.argv[1])).href
   : false;
 
 if (isMain) await main();

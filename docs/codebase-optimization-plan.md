@@ -40,7 +40,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] Resolve the forge once. Use `origin pr` when Origin resolves the repository. Otherwise use `gh` and record the fallback.
 - [ ] Open each PR ready. Never open it as a draft. A child targets its parent branch.
-- [ ] Run `npm run lint` and `npm run typecheck` before the PR-facing push.
+- [ ] Run `bun run lint` and `bun run typecheck` before the PR-facing push.
 - [ ] Run `/deslop` before each commit and `/no-comments` before review.
 - [ ] Triage each automated review finding on its evidence.
 - [ ] Rebase onto the current parent before the merge-ready report.
@@ -56,8 +56,8 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 Each live lane runs at the PR head and drives the browser through the available computer-use skill. Command lanes capture their terminal result as a screenshot.
 
 - [ ] Check out the exact head SHA.
-- [ ] Run `npm ci`, `npm run supabase:start`, `npm run db:reset`, and `npm run data:airports:import` when the lane needs database data.
-- [ ] Start `npm run dev` and wait for `/api/health` to return 200.
+- [ ] Run `bun install --frozen-lockfile`, `bun run supabase:start`, `bun run db:reset`, and `bun run data:airports:import` when the lane needs database data.
+- [ ] Start `bun run dev` and wait for `/api/health` to return 200.
 - [ ] Save each screenshot under `/tmp/swarm-<pr-id>/worker-<n>/<slug>.png`.
 
 ## Establish a smaller measured base (AC-01)
@@ -75,11 +75,11 @@ Each live lane runs at the PR head and drives the browser through the available 
 
 **You see.**
 
-- [ ] `npm run perf:baseline` writes one JSON report. The report starts from 3,676 source lines, 1,291,125 static client bytes, and 22,113,346 server output bytes unless a clean rebuild changes those values.
+- [ ] `bun run perf:baseline` writes one JSON report. The report starts from 3,676 source lines, 1,291,125 static client bytes, and 22,113,346 server output bytes unless a clean rebuild changes those values.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Keep inclusive overlap and expiry coverage in `supabase/tests/database/airport_buddy.sql`. Run `npm test` and `npm run db:test`.
+- [ ] Keep inclusive overlap and expiry coverage in `supabase/tests/database/airport_buddy.sql`. Run `bun test` and `bun run db:test`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `inherit-parent` at the PR head, with the `swarm workers` role overridden to `openrouter/deepseek/deepseek-v4.1-flash`, the same model as the parent session.
 
@@ -87,17 +87,17 @@ Each live lane runs at the PR head and drives the browser through the available 
 - [ ] Lane 2. Run signup and email validation. Save `ac01-signup.png`. Pass when invalid domains remain blocked.
 - [ ] Lane 3. Save a trip with a boundary overlap. Save `ac01-overlap.png`. Pass when the match appears.
 - [ ] Lane 4. Load an expired trip. Save `ac01-expired.png`. Pass when the dashboard omits it.
-- [ ] Lane 5. Run `npm run typecheck`. Save `ac01-typecheck.png`. Pass when it exits zero and scans no stale frontend tree.
-- [ ] Lane 6. Run `npm run lint`. Save `ac01-lint.png`. Pass when it exits zero.
-- [ ] Lane 7. Run `npm run format:check`. Save `ac01-format.png`. Pass when it exits zero.
-- [ ] Lane 8. Run `npm test`. Save `ac01-tests.png`. Pass when all application tests pass.
-- [ ] Lane 9. Run `npm run db:test`. Save `ac01-db-tests.png`. Pass when all database tests pass.
-- [ ] Lane 10. Run `npm run build`. Save `ac01-build.png`. Pass when Next.js builds every route.
+- [ ] Lane 5. Run `bun run typecheck`. Save `ac01-typecheck.png`. Pass when it exits zero and scans no stale frontend tree.
+- [ ] Lane 6. Run `bun run lint`. Save `ac01-lint.png`. Pass when it exits zero.
+- [ ] Lane 7. Run `bun run format:check`. Save `ac01-format.png`. Pass when it exits zero.
+- [ ] Lane 8. Run `bun test`. Save `ac01-tests.png`. Pass when all application tests pass.
+- [ ] Lane 9. Run `bun run db:test`. Save `ac01-db-tests.png`. Pass when all database tests pass.
+- [ ] Lane 10. Run `bun run build`. Save `ac01-build.png`. Pass when Next.js builds every route.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] Metric. Record source lines, client bytes, server bytes, build time, and peak RSS on trunk and head.
-- [ ] Probe. Run `npm run perf:baseline` three times on trunk and head in alternating order.
+- [ ] Probe. Run `bun run perf:baseline` three times on trunk and head in alternating order.
 - [ ] Baseline. Record the trunk median before judging the head.
 - [ ] Rule. Fail when non-measurement source lines increase, client or server bytes grow over 1 percent, or median build time regresses over 5 percent.
 
@@ -126,7 +126,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Add boundary tests for the cancellation control and the UMass signup message. Run `npm test` and `npm run build`.
+- [ ] Add boundary tests for the cancellation control and the UMass signup message. Run `bun test` and `bun run build`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `inherit-parent` at the PR head, with the `swarm workers` role overridden to `openrouter/deepseek/deepseek-v4.1-flash`, the same model as the parent session.
 
@@ -144,7 +144,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] Metric. Record compressed and uncompressed client bytes for `/trips` and `/auth/signup`, plus the RSC payload for a 50-match dashboard.
-- [ ] Probe. Run `npx next experimental-analyze --output` on trunk and head, then load each route three times in alternating order.
+- [ ] Probe. Run `bunx next experimental-analyze --output` on trunk and head, then load each route three times in alternating order.
 - [ ] Baseline. Record trunk route bytes and hydration duration first. The current build contains a 392,318-byte client chunk with Zod.
 - [ ] Rule. Fail when signup client bytes do not fall by at least 20 percent, trips client bytes do not fall by at least 5 percent, or interaction latency regresses over 5 percent.
 
@@ -177,7 +177,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Add request-count tests for dashboard loading, each server action, and airport query length. Run `npm test`, `npm run db:test`, and `npm run build`.
+- [ ] Add request-count tests for dashboard loading, each server action, and airport query length. Run `bun test`, `bun run db:test`, and `bun run build`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `inherit-parent` at the PR head, with the `swarm workers` role overridden to `openrouter/deepseek/deepseek-v4.1-flash`, the same model as the parent session.
 
@@ -225,7 +225,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Add chunk-boundary, quoted-field, malformed-row, retry, failed-batch, activation, and pruning tests. Run `npm test` and `npm run db:test`.
+- [ ] Add chunk-boundary, quoted-field, malformed-row, retry, failed-batch, activation, and pruning tests. Run `bun test` and `bun run db:test`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `inherit-parent` at the PR head, with the `swarm workers` role overridden to `openrouter/deepseek/deepseek-v4.1-flash`, the same model as the parent session.
 
@@ -243,7 +243,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] Metric. Record peak RSS, elapsed time, bytes read, rows imported, and intermediate disk bytes.
-- [ ] Probe. Run the pinned catalog import on trunk and head three times in alternating order through `npm run perf:baseline`.
+- [ ] Probe. Run the pinned catalog import on trunk and head three times in alternating order through `bun run perf:baseline`.
 - [ ] Baseline. Record trunk peak RSS and elapsed time first with the current 72,553-row catalog.
 - [ ] Rule. Fail when head peak RSS exceeds 128 MB, intermediate disk bytes exceed 1 MB, imported rows differ, or median elapsed time regresses over 10 percent.
 
@@ -272,7 +272,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Add lease-expiry, cancellation, retry, idempotency, mixed-result, and concurrent-worker tests. Run `npm run db:test`, Edge Function tests, and `npm run check`.
+- [ ] Add lease-expiry, cancellation, retry, idempotency, mixed-result, and concurrent-worker tests. Run `bun run db:test`, Edge Function tests, and `bun run check`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `inherit-parent` at the PR head, with the `swarm workers` role overridden to `openrouter/deepseek/deepseek-v4.1-flash`, the same model as the parent session.
 
@@ -307,7 +307,7 @@ Each live lane runs at the PR head and drives the browser through the available 
 
 ## Appendix A. Prototype evidence
 
-No implementation prototype ran because the operator asked for a plan only. The read-only baseline passed `npm run check` with 33 tests. The production build produced 1,291,125 static client bytes and 22,113,346 server output bytes. The signup client graph contains the 392,318-byte chunk that includes Zod.
+No implementation prototype ran because the operator asked for a plan only. The read-only baseline passed `bun run check` with 33 tests. The production build produced 1,291,125 static client bytes and 22,113,346 server output bytes. The signup client graph contains the 392,318-byte chunk that includes Zod.
 
 The database query plans, request counts, route percentiles, importer peak RSS, and notification batch distribution remain unproven. AC-01 records the common baseline. AC-03 through AC-05 measure each domain before changing it.
 
@@ -331,7 +331,7 @@ The database query plans, request counts, route percentiles, importer peak RSS, 
 ## Appendix D. Links and reading list
 
 - Read the [Next.js Server and Client Components guide](https://github.com/vercel/next.js/blob/canary/docs/01-app/01-getting-started/05-server-and-client-components.mdx) before AC-02.
-- Read the [Next.js package bundling guide](https://github.com/vercel/next.js/blob/canary/docs/01-app/02-guides/package-bundling.mdx) before AC-02. Use `npx next experimental-analyze --output` for a saved Turbopack analysis.
+- Read the [Next.js package bundling guide](https://github.com/vercel/next.js/blob/canary/docs/01-app/02-guides/package-bundling.mdx) before AC-02. Use `bunx next experimental-analyze --output` for a saved Turbopack analysis.
 - Read the [Next.js 16 upgrade guide](https://github.com/vercel/next.js/blob/canary/docs/01-app/02-guides/upgrading/version-16.mdx) before setting route metrics. Next.js 16 removed First Load JS from build output, so use route and browser measurements.
 - Run Context7 for current `@supabase/ssr` documentation before AC-03 and AC-05. The resolved library ID is `/supabase/ssr`. Its docs state that `getUser()` makes one network call to the auth server, that `getSession()` reads the cookie with no network call, and that `getClaims()` validates a JWT locally in tokens-only mode. AC-03 relies on that distinction for a claims-based identity guard.
 - The Next.js library ID is `/vercel/next.js`. Its Server and Client Components guide confirms that Server Component code never ships to the browser and that only serializable props cross into a Client Component. The `next experimental-analyze` command exists in this repo and takes `--output`, and it is Turbopack-only.
