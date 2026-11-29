@@ -2,14 +2,13 @@ import { signIn } from "../actions";
 
 import { htmlResponse } from "@/lib/html-response";
 import { signInDocument } from "@/lib/public-documents";
-import { stylesheetHrefs } from "@/lib/stylesheet-href";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export function GET(request: Request) {
   const url = new URL(request.url);
-  const html = signInDocument(stylesheetHrefs(), {
+  const html = signInDocument(["/public.css"], {
     error: url.searchParams.get("error") ?? undefined,
     reset: url.searchParams.get("reset") ?? undefined,
   });

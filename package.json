@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/public-css.mjs && next dev",
+    "build": "node scripts/public-css.mjs && next build",
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -5,6 +5,7 @@
     "node_modules/**",
     "coverage/**",
     "data/airports.json",
-    "lib/database.types.ts"
+    "lib/database.types.ts",
+    "public/public.css"
   ]
 }
