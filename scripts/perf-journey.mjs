@@ -76,7 +76,7 @@ function fetchUrl(url, redirects = 0, startedAt = performance.now()) {
           const location = res.headers.location;
           if (location && status >= 300 && status < 400 && redirects < 5) {
             const nextUrl = new URL(location, url).href;
-            fetchUrl(nextUrl, redirects + 1, startedAt).then((followed) => {
+            void fetchUrl(nextUrl, redirects + 1, startedAt).then((followed) => {
               resolve({
                 ...followed,
                 wireBytes: wire.length + followed.wireBytes,
@@ -142,11 +142,10 @@ function assetUrls(html, pageUrl) {
     const lower = tag.toLowerCase();
     const isScript = lower.startsWith("<script");
     const isStyle =
-      lower.includes("stylesheet") ||
-      lower.includes('as="style"') ||
-      lower.includes("as='style'");
+      lower.includes("stylesheet") || lower.includes('as="style"') || lower.includes("as='style'");
     const isPreload = lower.includes("preload") || lower.includes("modulepreload");
-    if (isScript || isStyle || isPreload) urls.push({ href: resolved.href, kind: isScript ? "script" : "other" });
+    if (isScript || isStyle || isPreload)
+      urls.push({ href: resolved.href, kind: isScript ? "script" : "other" });
   }
   return urls;
 }
@@ -196,7 +195,13 @@ for (let pass = 0; pass < assetPasses; pass += 1) {
   for (const href of assetMap.keys()) {
     const result = await fetchUrl(href);
     if (!result.ok) {
-      errors.push({ kind: "asset", href, pass, status: result.status, decodeError: result.decodeError });
+      errors.push({
+        kind: "asset",
+        href,
+        pass,
+        status: result.status,
+        decodeError: result.decodeError,
+      });
       continue;
     }
     total += result.wireBytes;
@@ -235,11 +240,12 @@ if (signinPage) {
     if (asset.kind === "script") signinScripts.add(asset.href);
   }
 }
-const signinJsBytes = [...signinScripts].reduce((sum, href) => sum + (assetBytesByUrl.get(href) ?? 0), 0);
+const signinJsBytes = [...signinScripts].reduce(
+  (sum, href) => sum + (assetBytesByUrl.get(href) ?? 0),
+  0,
+);
 
-const successfulDocuments = documentSamples
-  .flat()
-  .filter((page) => page.ok && page.matched).length;
+const successfulDocuments = documentSamples.flat().filter((page) => page.ok && page.matched).length;
 const successfulAssets = assetBytesByUrl.size;
 const work = successfulDocuments + successfulAssets * assetPasses;
 
@@ -269,7 +275,11 @@ const report = {
   signinJsBytes,
   assetCount: assetMap.size,
   ttfbByRoute,
-  encodings: reference?.map((page) => ({ route: page.route, encoding: page.encoding, status: page.status })),
+  encodings: reference?.map((page) => ({
+    route: page.route,
+    encoding: page.encoding,
+    status: page.status,
+  })),
   largestAssets,
 };
 
