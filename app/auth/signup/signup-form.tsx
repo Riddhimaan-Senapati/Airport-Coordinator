@@ -4,12 +4,35 @@ import { useState, useTransition } from "react";
 
 import { getTextField } from "../../../lib/form-data";
 import { createClient } from "../../../lib/supabase/client";
+import { HostedAuthTargetError } from "../../../lib/supabase/public-config";
+import { parseUmassEmail, UMASS_EMAIL_ERROR } from "../../../lib/umass-email";
 
 type SignupError = { message?: string } | null;
 
 export function signupErrorMessage(error: SignupError): string {
   const message = error?.message?.trim();
   return message ? message : "Could not create the account. Check the details or try again later.";
+}
+
+export function signupFieldError(fields: {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}): string | null {
+  if (!parseUmassEmail(fields.email)) {
+    return UMASS_EMAIL_ERROR;
+  }
+
+  if (fields.password !== fields.confirmPassword) {
+    return "Passwords do not match.";
+  }
+
+  if (fields.password.length < 12 || fields.password.length > 128 || !fields.name) {
+    return "Enter your name and a password between 12 and 128 characters.";
+  }
+
+  return null;
 }
 
 export function SignupForm() {
@@ -26,13 +49,9 @@ export function SignupForm() {
     const name = getTextField(formData, "name").trim();
     const email = getTextField(formData, "email").trim().toLowerCase();
 
-    if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
-      return;
-    }
-
-    if (password.length < 12 || password.length > 128 || !name) {
-      setMessage("Enter your name and a password between 12 and 128 characters.");
+    const fieldError = signupFieldError({ name, email, password, confirmPassword });
+    if (fieldError) {
+      setMessage(fieldError);
       return;
     }
 
@@ -55,8 +74,12 @@ export function SignupForm() {
 
         setSuccess(true);
         setMessage("Check your UMass inbox to verify your email, then sign in.");
-      } catch {
-        setMessage("Could not create the account. Try again later.");
+      } catch (error) {
+        setMessage(
+          error instanceof HostedAuthTargetError
+            ? error.message
+            : "Could not create the account. Try again later.",
+        );
       }
     });
   }
