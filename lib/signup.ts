@@ -15,10 +15,11 @@ export function signupFieldError(fields: {
   password: string;
   confirmPassword: string;
 }) {
-  if (!parseUmassEmail(fields.email)) return UMASS_EMAIL_ERROR;
+  const name = fields.name.trim();
   if (fields.password !== fields.confirmPassword) return "Passwords do not match.";
-  if (fields.password.length < 12 || fields.password.length > 128 || !fields.name) {
+  if (fields.password.length < 12 || fields.password.length > 128 || !name) {
     return "Enter your name and a password between 12 and 128 characters.";
   }
+  if (!parseUmassEmail(fields.email)) return UMASS_EMAIL_ERROR;
   return null;
 }

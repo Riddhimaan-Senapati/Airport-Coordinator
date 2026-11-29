@@ -17,7 +17,9 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
         ? "Use a password between 12 and 128 characters."
         : error === "invalid"
           ? "This reset link is invalid or has expired. Request a new link."
-          : undefined;
+          : error === "unavailable"
+            ? "Could not reset your password. Try again."
+            : undefined;
 
   return (
     <main className="page-shell">

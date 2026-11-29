@@ -4,7 +4,11 @@ import Link from "next/link";
 import { signUp } from "../actions";
 
 type SignUpPageProps = {
-  searchParams: Promise<{ error?: string | string[]; sent?: string | string[] }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    message?: string | string[];
+    sent?: string | string[];
+  }>;
 };
 
 const signupMessages: Record<string, { text: string; success: boolean }> = {
@@ -18,16 +22,34 @@ const signupMessages: Record<string, { text: string; success: boolean }> = {
     text: "Enter your name and a password between 12 and 128 characters.",
     success: false,
   },
-  domain: { text: "Use an @umass.edu email address.", success: false },
-  unavailable: {
-    text: "Could not create the account. Check the details or try again later.",
-    success: false,
-  },
 };
 
+const providerMessages = new Set([
+  "Use an @umass.edu email address.",
+  "Could not create the account. Check the details or try again later.",
+  "Could not create the account. Try again later.",
+]);
+
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default async function SignUpPage({ searchParams }: SignUpPageProps) {
-  const { error, sent } = await searchParams;
-  const message = signupMessages[sent === "1" ? "sent" : String(error ?? "")];
+  const params = await searchParams;
+  const error = firstParam(params.error);
+  const sent = firstParam(params.sent);
+  const detail = firstParam(params.message);
+  const known = signupMessages[sent === "1" ? "sent" : (error ?? "")];
+  const message =
+    known ??
+    (detail
+      ? {
+          text: providerMessages.has(detail)
+            ? detail
+            : "Could not create the account. Check the details or try again later.",
+          success: false,
+        }
+      : undefined);
 
   return (
     <main className="page-shell">
