@@ -140,6 +140,7 @@ function assetUrls(html, pageUrl) {
     const resolved = new URL(raw, pageUrl);
     if (resolved.origin !== new URL(pageUrl).origin) continue;
     const lower = tag.toLowerCase();
+    if (/\bnomodule\b/.test(lower)) continue;
     const isScript = lower.startsWith("<script");
     const isStyle =
       lower.includes("stylesheet") || lower.includes('as="style"') || lower.includes("as='style'");
