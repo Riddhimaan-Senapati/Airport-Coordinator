@@ -39,8 +39,8 @@ export async function signIn(formData: FormData) {
 }
 
 async function passwordSignIn(email: string, password: string) {
+  const supabase = await createClient();
   try {
-    const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return error ? "invalid" : "ok";
   } catch {
@@ -74,8 +74,8 @@ export async function signUp(formData: FormData) {
 }
 
 async function registerAccount(input: { email: string; name: string; password: string }) {
+  const supabase = await createClient();
   try {
-    const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
@@ -98,8 +98,8 @@ export async function requestPasswordReset(formData: FormData) {
   const email = readUmassEmail(formData);
   if (!email) redirect("/auth/forgot-password?error=email");
 
+  const supabase = await createClient();
   try {
-    const supabase = await createClient();
     await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${await requestOrigin()}/auth/callback?next=/auth/reset-password`,
     });
@@ -122,8 +122,8 @@ export async function updatePassword(formData: FormData) {
 }
 
 async function replacePassword(password: string) {
+  const supabase = await createClient();
   try {
-    const supabase = await createClient();
     const identity = await getIdentity(supabase);
     if (!identity) return "invalid";
     const { error } = await supabase.auth.updateUser({ password });

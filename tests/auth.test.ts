@@ -99,6 +99,16 @@ describe("sign in", () => {
     ).rejects.toThrow("NEXT_REDIRECT:/auth/signin?error=credentials");
   });
 
+  it("leaves a configuration refusal visible", async () => {
+    mocks.createClient.mockRejectedValue(
+      new Error("Refusing hosted Supabase project from a local run."),
+    );
+
+    await expect(
+      signIn(form({ email: "student@umass.edu", password: "correct-horse" })),
+    ).rejects.toThrow(/Refusing hosted Supabase project/);
+  });
+
   it("shows a retry message when sign-in throws", async () => {
     mocks.signInWithPassword.mockRejectedValue(new Error("network"));
 
