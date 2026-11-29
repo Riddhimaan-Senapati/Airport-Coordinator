@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../app/trips/actions", () => ({ deleteTrip: vi.fn() }));
-vi.mock("../lib/supabase/client", () => ({ createClient: vi.fn() }));
 
-import { signupErrorMessage } from "../app/auth/signup/signup-form";
+import { signupErrorMessage, signupFieldError } from "../lib/signup";
 import { confirmTripCancellation } from "../app/trips/cancel-trip-button";
 
 describe("trip cancellation confirmation", () => {
@@ -23,6 +22,32 @@ describe("trip cancellation confirmation", () => {
     confirmTripCancellation({ preventDefault }, () => true);
 
     expect(preventDefault).not.toHaveBeenCalled();
+  });
+});
+
+describe("signup fields", () => {
+  const validPassword = {
+    name: "Ada Lovelace",
+    password: "correct-horse",
+    confirmPassword: "correct-horse",
+  };
+
+  it.each([
+    "probe1842@gmail.com",
+    "testuser@gmail.com",
+    "probe1842@mailinator.com",
+    "someone@example.com",
+    "someone@yahoo.com",
+    "student@sub.umass.edu",
+    "student@fakeumass.edu",
+  ])("rejects %s before signup", (email) => {
+    expect(signupFieldError({ ...validPassword, email })).toBe(
+      "Use a valid @umass.edu email address.",
+    );
+  });
+
+  it("accepts a UMass address", () => {
+    expect(signupFieldError({ ...validPassword, email: "  Student@UMASS.EDU " })).toBeNull();
   });
 });
 
