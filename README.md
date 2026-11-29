@@ -43,9 +43,27 @@ Open these local services:
 - Supabase Studio: `http://127.0.0.1:54323`
 - Mailpit: `http://127.0.0.1:54324`
 
-Mailpit receives local Supabase Auth messages, including signup confirmations and password-reset links. Match notifications use the Resend API.
+Mailpit receives local Supabase Auth messages, including signup confirmations and password-reset links. Match notifications use the Resend API and are not Auth mail.
 
 Stop the local stack with `bun run supabase:stop`.
+
+## Auth email
+
+Sign up and reset passwords against the local API at `http://127.0.0.1:54321`. Open Mailpit at `http://127.0.0.1:54324` and read the confirmation link there.
+
+`getPublicConfig` throws when `NEXT_PUBLIC_SUPABASE_URL` is `https://fgyazpomcyvbfkuytgkr.supabase.co` and this process is not Vercel with an `https://` `APP_URL`. `bun test`, `bun run dev`, and a local `bun start` stop before they call that project. A Vercel production deploy can use the hosted URL.
+
+Signup calls `signupFieldError` on the server before `signUp`. The address must be a real `@umass.edu` mailbox. Addresses at `gmail.com`, `yahoo.com`, `mailinator.com`, and `example.com` never reach Supabase. Do not `POST` to the hosted `/auth/v1/signup` from a script. That request skips the app and sends a real confirmation email.
+
+The migration defines `public.restrict_signup_to_umass`. `npx supabase db push` does not attach the hook. In the dashboard for project `fgyazpomcyvbfkuytgkr`, do these steps by hand.
+
+1. Open **Authentication**, then **Hooks**. Set **Before user created** to the Postgres function `public.restrict_signup_to_umass`.
+2. Open **Authentication**, then **Emails**, then **SMTP Settings**. Configure custom SMTP. Verify SPF, DKIM, and DMARC for the sender domain. The built-in Auth mailer is the service that reported the bounce rate.
+3. Open **Authentication**, then **Bot and Abuse Protection**. Enable CAPTCHA so a script that has the publishable key cannot finish signup.
+4. Open **Authentication**, then **URL Configuration**. Set **Site URL** to the production origin. Add `https://<app-origin>/auth/callback` and `http://localhost:3000/auth/callback` to the redirect allow list. Keep the confirm-signup template on `{{ .ConfirmationURL }}`.
+5. Open **Authentication**, then **Users**. Delete the probe accounts from 28 Nov 2026. This app does not delete users.
+
+`GET /auth/v1/verify` returns `Invalid email verification type` when `type` is not `signup`, `invite`, `magiclink`, `recovery`, `email_change`, or `email`. This app does not call that endpoint. The email template builds the confirm link. Leave the template on `{{ .ConfirmationURL }}`. If you replace it, send `token_hash` to `/auth/callback` with `type=signup`. Do not append a path to `{{ .ConfirmationURL }}`. That can change `type`. The callback exchanges a PKCE `code`. It also accepts `token_hash` for the types above. Signup sets `emailRedirectTo` to `/auth/callback?next=/trips`. Current Auth escapes `redirect_to` when the URL contains `=`, so `type` stays `signup`.
 
 ## Manage the database
 
@@ -99,27 +117,25 @@ Create a Supabase project and a separate hosting environment for the Next.js app
    bunx supabase db push
    ```
 
-3. In Supabase Auth, set the production Site URL and allow the app's `/auth/callback` URL. Keep email confirmations enabled. Configure the Before User Created hook to call `public.restrict_signup_to_umass`.
+3. Complete the Auth email checklist above. It sets the Site URL, the `/auth/callback` redirect, the Before User Created hook, custom SMTP, and CAPTCHA. Keep email confirmations enabled.
 
-4. Configure custom SMTP for Auth messages. Verify the sender domain's SPF, DKIM, and DMARC records.
+4. Set the production Next.js environment variables. Use the hosted project URL and publishable key. Keep the service-role key and worker secret server-only.
 
-5. Set the production Next.js environment variables. Use the hosted project URL and publishable key. Keep the service-role key and worker secret server-only.
-
-6. Import the current airport catalog with the production project URL and service-role key loaded in the shell:
+5. Import the current airport catalog with the production project URL and service-role key loaded in the shell:
 
    ```powershell
    bun run data:airports:import
    ```
 
-7. Store the Edge Function secrets in Supabase and deploy the worker:
+6. Store the Edge Function secrets in Supabase and deploy the worker:
 
    ```powershell
    bunx supabase secrets set MATCH_NOTIFICATION_WORKER_SECRET=<secret> RESEND_API_KEY=<key> EMAIL_FROM=<sender> APP_URL=https://<app-domain>
    bunx supabase functions deploy process-match-notifications
    ```
 
-8. Create a Supabase Cron job that sends a `POST` request to the deployed `process-match-notifications` function. Set its `Authorization` header to `Bearer <MATCH_NOTIFICATION_WORKER_SECRET>`. Run the job every minute and keep the secret out of migrations.
+7. Create a Supabase Cron job that sends a `POST` request to the deployed `process-match-notifications` function. Set its `Authorization` header to `Bearer <MATCH_NOTIFICATION_WORKER_SECRET>`. Run the job every minute and keep the secret out of migrations.
 
-9. Run `bun run check` against production configuration in CI. Deploy the Next.js app only after the schema, airport import, Auth email, password recovery, and notification worker checks pass in staging. Production functions run on the Bun 1.4 runtime.
+8. Run `bun run check` against production configuration in CI. Deploy the Next.js app only after the schema, airport import, Auth email, password recovery, and notification worker checks pass in staging. Production functions run on the Bun 1.4 runtime.
 
 Enable Supabase backups and point-in-time recovery before accepting real users. Perform a restore test and record the rollback procedure for both the database migration and the web deployment.
