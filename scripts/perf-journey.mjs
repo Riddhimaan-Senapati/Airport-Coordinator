@@ -1,8 +1,4 @@
-import { writeFileSync, mkdirSync } from "node:fs";
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
-import { dirname } from "node:path";
-import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
+import { brotliDecompressSync } from "node:zlib";
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -43,90 +39,74 @@ function range(values) {
 function decode(body, encoding) {
   if (!encoding) return body;
   if (encoding.includes("br")) return brotliDecompressSync(body);
-  if (encoding.includes("gzip")) return gunzipSync(body);
-  if (encoding.includes("deflate")) return inflateSync(body);
+  if (encoding.includes("gzip")) return Bun.gunzipSync(body);
+  if (encoding.includes("deflate")) return Bun.inflateSync(body);
   return body;
 }
 
-function fetchUrl(url, redirects = 0, startedAt = performance.now()) {
-  const parsed = new URL(url);
-  const request = parsed.protocol === "https:" ? httpsRequest : httpRequest;
-
-  return new Promise((resolve) => {
-    const req = request(
-      parsed,
-      {
-        headers: {
-          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          "accept-encoding": "gzip, deflate, br",
-        },
-        timeout: 10000,
+async function fetchUrl(url, redirects = 0, startedAt = performance.now()) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(url, {
+      decompress: false,
+      headers: {
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "accept-encoding": "gzip, deflate, br",
       },
-      (res) => {
-        const chunks = [];
-        let ttfbMs = null;
-        res.on("data", (chunk) => {
-          if (ttfbMs === null) ttfbMs = performance.now() - startedAt;
-          chunks.push(chunk);
-        });
-        res.on("end", () => {
-          const wire = Buffer.concat(chunks);
-          if (ttfbMs === null) ttfbMs = performance.now() - startedAt;
-          const status = res.statusCode ?? 0;
-          const location = res.headers.location;
-          if (location && status >= 300 && status < 400 && redirects < 5) {
-            const nextUrl = new URL(location, url).href;
-            void fetchUrl(nextUrl, redirects + 1, startedAt).then((followed) => {
-              resolve({
-                ...followed,
-                wireBytes: wire.length + followed.wireBytes,
-                redirects: redirects + 1 + (followed.redirects ?? 0),
-              });
-            });
-            return;
-          }
-
-          const encoding = String(res.headers["content-encoding"] ?? "");
-          let body = wire;
-          let decodeError = null;
-          try {
-            body = decode(wire, encoding);
-          } catch (error) {
-            decodeError = error instanceof Error ? error.message : "decode failed";
-          }
-
-          resolve({
-            ok: status >= 200 && status < 300 && decodeError === null,
-            status,
-            wireBytes: wire.length,
-            decodedBytes: body.length,
-            ttfbMs,
-            totalMs: performance.now() - startedAt,
-            encoding,
-            body,
-            decodeError,
-            redirects,
-          });
-        });
-      },
-    );
-    req.on("timeout", () => req.destroy(new Error("timeout")));
-    req.on("error", (error) => {
-      resolve({
-        ok: false,
-        status: 0,
-        wireBytes: 0,
-        decodedBytes: 0,
-        ttfbMs: performance.now() - startedAt,
-        totalMs: performance.now() - startedAt,
-        encoding: "",
-        body: Buffer.alloc(0),
-        decodeError: error.message,
-        redirects,
-      });
+      redirect: "manual",
+      signal: controller.signal,
     });
-    req.end();
-  });
+    const ttfbMs = performance.now() - startedAt;
+    const wire = new Uint8Array(await response.arrayBuffer());
+    const status = response.status;
+    const location = response.headers.get("location");
+    if (location && status >= 300 && status < 400 && redirects < 5) {
+      const followed = await fetchUrl(new URL(location, url).href, redirects + 1, startedAt);
+      return {
+        ...followed,
+        redirects: redirects + 1 + (followed.redirects ?? 0),
+        wireBytes: wire.length + followed.wireBytes,
+      };
+    }
+
+    const encoding = response.headers.get("content-encoding") ?? "";
+    let body = wire;
+    let decodeError = null;
+    try {
+      body = decode(wire, encoding);
+    } catch (error) {
+      decodeError = error instanceof Error ? error.message : "decode failed";
+    }
+
+    return {
+      body,
+      decodeError,
+      decodedBytes: body.length,
+      encoding,
+      ok: status >= 200 && status < 300 && decodeError === null,
+      redirects,
+      status,
+      totalMs: performance.now() - startedAt,
+      ttfbMs,
+      wireBytes: wire.length,
+    };
+  } catch (error) {
+    return {
+      body: new Uint8Array(),
+      decodeError: error instanceof Error ? error.message : "fetch failed",
+      decodedBytes: 0,
+      encoding: "",
+      ok: false,
+      redirects,
+      status: 0,
+      totalMs: performance.now() - startedAt,
+      ttfbMs: performance.now() - startedAt,
+      wireBytes: 0,
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function assetUrls(html, pageUrl) {
@@ -153,26 +133,27 @@ function assetUrls(html, pageUrl) {
 
 const errors = [];
 const documentSamples = [];
+const text = new TextDecoder();
 
 for (let sample = 0; sample < samples; sample += 1) {
   const pages = [];
   for (const route of routes) {
     const url = new URL(route, `${base}/`).href;
     const result = await fetchUrl(url);
-    const html = result.body.toString("utf8");
+    const html = text.decode(result.body);
     const expected = defaultExpect[route];
     const matched = expected ? html.includes(expected) : result.ok;
     if (!result.ok || !matched) {
       errors.push({
+        decodeError: result.decodeError,
         kind: "document",
+        matched,
         route,
         sample,
         status: result.status,
-        decodeError: result.decodeError,
-        matched,
       });
     }
-    pages.push({ route, ...result, html, matched });
+    pages.push({ ...result, html, matched, route });
   }
   documentSamples.push(pages);
 }
@@ -197,11 +178,11 @@ for (let pass = 0; pass < assetPasses; pass += 1) {
     const result = await fetchUrl(href);
     if (!result.ok) {
       errors.push({
-        kind: "asset",
+        decodeError: result.decodeError,
         href,
+        kind: "asset",
         pass,
         status: result.status,
-        decodeError: result.decodeError,
       });
       continue;
     }
@@ -252,42 +233,39 @@ const work = successfulDocuments + successfulAssets * assetPasses;
 
 const largestAssets = [...assetBytesByUrl.entries()]
   .map(([href, wireBytes]) => ({
+    kind: assetMap.get(href)?.kind ?? "other",
     path: new URL(href).pathname,
     wireBytes,
-    kind: assetMap.get(href)?.kind ?? "other",
   }))
   .sort((a, b) => b.wireBytes - a.wireBytes);
 
 const report = {
-  label,
-  base,
-  routes,
-  samples,
-  assetPasses,
-  errors: errors.length,
-  errorList: errors,
-  work,
-  journeyBytes,
-  documentBytes: documentMedian,
-  assetBytes: assetMedian,
   assetByteRange: range(assetPassTotals),
-  documentByteRange: range(documentTotals),
-  criticalJsBytes,
-  signinJsBytes,
+  assetBytes: assetMedian,
   assetCount: assetMap.size,
-  ttfbByRoute,
+  assetPasses,
+  base,
+  criticalJsBytes,
+  documentByteRange: range(documentTotals),
+  documentBytes: documentMedian,
   encodings: reference?.map((page) => ({
-    route: page.route,
     encoding: page.encoding,
+    route: page.route,
     status: page.status,
   })),
+  errorList: errors,
+  errors: errors.length,
+  journeyBytes,
+  label,
   largestAssets,
+  routes,
+  samples,
+  signinJsBytes,
+  ttfbByRoute,
+  work,
 };
 
-if (out) {
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
-}
+if (out) await Bun.write(out, `${JSON.stringify(report, null, 2)}\n`);
 
 console.log(
   `errors=${report.errors} work=${report.work} journeyBytes=${report.journeyBytes} documentBytes=${report.documentBytes} assetBytes=${report.assetBytes} criticalJsBytes=${report.criticalJsBytes} signinJsBytes=${report.signinJsBytes}`,

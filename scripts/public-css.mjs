@@ -1,11 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
-
 import tailwind from "@tailwindcss/postcss";
 import { transform } from "lightningcss";
 import postcss from "postcss";
 
-const result = await postcss([tailwind()]).process(readFileSync("app/public-entry.css"), {
+const result = await postcss([tailwind()]).process(await Bun.file("app/public-entry.css").text(), {
   from: "app/public-entry.css",
 });
 const minified = transform({
@@ -13,9 +10,8 @@ const minified = transform({
   code: Buffer.from(reduce(result.css)),
   minify: true,
 });
-mkdirSync("public", { recursive: true });
-writeFileSync("public/public.css", minified.code);
-console.log(`public.css raw=${minified.code.length} gzip=${gzipSync(minified.code).length}`);
+await Bun.write("public/public.css", minified.code);
+console.log(`public.css raw=${minified.code.length} gzip=${Bun.gzipSync(minified.code).length}`);
 
 function reduce(css) {
   const text = String(css);

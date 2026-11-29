@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, mock, vi } from "bun:test";
 
-const mocks = vi.hoisted(() => ({
+const mocks = {
   createClient: vi.fn(),
   getIdentity: vi.fn(),
   headers: vi.fn(),
@@ -9,24 +9,25 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   signUp: vi.fn(),
   updateUser: vi.fn(),
-}));
+};
 
-vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({
+void mock.module("server-only", () => ({}));
+void mock.module("next/headers", () => ({
   cookies: vi.fn(),
   headers: mocks.headers,
 }));
-vi.mock("next/navigation", () => ({
+void mock.module("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   },
 }));
-vi.mock("../lib/supabase/server", () => ({
+void mock.module("../lib/supabase/server", () => ({
   createClient: mocks.createClient,
   getIdentity: mocks.getIdentity,
 }));
 
-import { requestPasswordReset, signIn, signOut, signUp, updatePassword } from "../app/auth/actions";
+const { requestPasswordReset, signIn, signOut, signUp, updatePassword } =
+  await import("../app/auth/actions");
 
 const origin = "https://airport.example";
 
