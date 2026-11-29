@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 
-vi.mock("server-only", () => ({}));
+void mock.module("server-only", () => ({}));
 
-import { contactFromDisclosure, mapTripDashboard } from "../lib/trips";
+const { contactFromDisclosure, mapTripDashboard } = await import("../lib/trips");
 
 describe("contact disclosure", () => {
   const match = {

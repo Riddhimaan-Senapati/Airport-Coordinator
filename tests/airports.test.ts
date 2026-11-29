@@ -1,18 +1,19 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, mock, vi } from "bun:test";
 
-const supabase = vi.hoisted(() => ({
+const supabase = {
   createClient: vi.fn(),
   getIdentity: vi.fn(),
   rpc: vi.fn(),
-}));
+};
 
-vi.mock("@/lib/supabase/server", () => ({
+void mock.module("server-only", () => ({}));
+void mock.module("@/lib/supabase/server", () => ({
   createClient: supabase.createClient,
   getIdentity: supabase.getIdentity,
 }));
 
-import { GET } from "../app/api/airports/route";
+const { GET } = await import("../app/api/airports/route");
 import { airportSearchDelay, shouldSearchAirport } from "../app/trips/airport-combobox";
 import {
   activateGeneration,
