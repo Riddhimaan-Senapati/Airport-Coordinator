@@ -10,6 +10,7 @@
     "test:watch": "vitest",
     "data:airports:import": "node --env-file-if-exists=.env.local scripts/import-airports.mjs",
     "perf:baseline": "node scripts/perf-baseline.mjs",
+    "perf:journey": "node scripts/perf-journey.mjs",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "db:reset": "supabase db reset",
