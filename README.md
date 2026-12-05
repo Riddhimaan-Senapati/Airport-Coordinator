@@ -55,7 +55,7 @@ Sign up and reset passwords against the local API at `http://127.0.0.1:54321`. O
 
 Signup calls `signupFieldError` on the server before `signUp`. The address must be a real `@umass.edu` mailbox. Addresses at `gmail.com`, `yahoo.com`, `mailinator.com`, and `example.com` never reach Supabase. Do not `POST` to the hosted `/auth/v1/signup` from a script. That request skips the app and sends a real confirmation email.
 
-The migration defines `public.restrict_signup_to_umass`. `npx supabase db push` does not attach the hook. In the dashboard for project `fgyazpomcyvbfkuytgkr`, do these steps by hand.
+The migration defines `public.restrict_signup_to_umass`. `bunx supabase db push` does not attach the hook. In the dashboard for project `fgyazpomcyvbfkuytgkr`, do these steps by hand.
 
 1. Open **Authentication**, then **Hooks**. Set **Before user created** to the Postgres function `public.restrict_signup_to_umass`.
 2. Open **Authentication**, then **Emails**, then **SMTP Settings**. Configure custom SMTP. Verify SPF, DKIM, and DMARC for the sender domain. The built-in Auth mailer is the service that reported the bounce rate.
